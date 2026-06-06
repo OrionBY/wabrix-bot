@@ -1,0 +1,103 @@
+﻿generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            BigInt    @id @default(autoincrement())
+  telegramId    BigInt    @unique
+  username      String?
+  firstName     String?
+  lastName      String?
+  languageCode  String?
+  isPremium     Boolean   @default(false)
+  starsBalance  Int       @default(0)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  tasks         Task[]
+  habits        Habit[]
+  achievements  UserAchievement[]
+
+  @@index([telegramId])
+}
+
+model Task {
+  id          BigInt      @id @default(autoincrement())
+  userId      BigInt
+  title       String
+  description String?
+  priority    Priority    @default(MEDIUM)
+  completed   Boolean     @default(false)
+  dueDate     DateTime?
+  createdAt   DateTime    @default(now())
+  completedAt DateTime?
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+model Habit {
+  id            BigInt      @id @default(autoincrement())
+  userId        BigInt
+  name          String
+  description   String?
+  frequency     Int         @default(1)
+  streak        Int         @default(0)
+  lastCompleted DateTime?
+  createdAt     DateTime    @default(now())
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  completions   HabitCompletion[]
+
+  @@index([userId])
+}
+
+model HabitCompletion {
+  id        BigInt   @id @default(autoincrement())
+  habitId   BigInt
+  userId    BigInt
+  completedAt DateTime @default(now())
+  habit     Habit    @relation(fields: [habitId], references: [id], onDelete: Cascade)
+
+  @@unique([habitId, completedAt])
+  @@index([userId])
+}
+
+model UserAchievement {
+  id            BigInt   @id @default(autoincrement())
+  userId        BigInt
+  achievementId String
+  unlockedAt    DateTime @default(now())
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, achievementId])
+}
+
+model Transaction {
+  id            BigInt   @id @default(autoincrement())
+  userId        BigInt
+  type          TransactionType
+  amount        Int
+  description   String
+  createdAt     DateTime @default(now())
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+enum TransactionType {
+  EARN_TASK
+  EARN_HABIT
+  SPEND_PREMIUM
+  SPEND_STARS
+}
